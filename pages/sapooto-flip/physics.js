@@ -96,10 +96,10 @@ export class Body {
 }
 
 // How a charge of 0..1 turns into a flick. The finger hits the lip on +x, so the
-// cup drifts toward -x and spins about +z.
+// cup drifts toward -x while the struck side goes down (spin about -z).
 export function flick(power) {
   return {
     vel: new Vector3(-(0.5 + 1.6 * power), 4 + 8 * power, 0),
-    omega: new Vector3(0, 0, 3 + 13 * power),
+    omega: new Vector3(0, 0, -(3 + 13 * power)),
   };
 }

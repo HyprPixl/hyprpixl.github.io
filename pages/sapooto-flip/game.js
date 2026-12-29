@@ -60,9 +60,37 @@ table.receiveShadow = true;
 scene.add(table);
 
 // ---------- butter cup ----------
-const lidMap = new THREE.TextureLoader().load(new URL('lid.jpg', import.meta.url).href);
-lidMap.colorSpace = THREE.SRGBColorSpace;
-lidMap.anisotropy = 8;
+// the Sapooto label, drawn from scratch
+function labelTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 1024;
+  const g = c.getContext('2d');
+  const disc = (r, color) => { g.fillStyle = color; g.beginPath(); g.arc(512, 512, r, 0, 7); g.fill(); };
+  const arc = (text, radius, top) => {
+    const widths = [...text].map(ch => g.measureText(ch).width + 4);
+    let a = -widths.reduce((s, w) => s + w, 0) / radius / 2;
+    [...text].forEach((ch, i) => {
+      a += widths[i] / radius / 2;
+      g.save(); g.translate(512, 512); g.rotate(top ? a : -a);
+      g.fillText(ch, 0, top ? -radius : radius); g.restore();
+      a += widths[i] / radius / 2;
+    });
+  };
+  g.fillStyle = '#1f4e8c'; g.fillRect(0, 0, 1024, 1024);
+  disc(372, '#fff6dc');
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#1f4e8c'; g.font = '900 62px system-ui, sans-serif';
+  arc('BEURRE FOUETTÉ', 306, true);
+  arc('WHIPPED BUTTER', 306, false);
+  g.fillStyle = '#ffd23f'; g.strokeStyle = '#1f4e8c'; g.lineWidth = 12;
+  g.beginPath(); g.roundRect(242, 422, 540, 180, 40); g.fill(); g.stroke();
+  g.fillStyle = '#1f4e8c'; g.font = '900 118px "Arial Rounded MT Bold", system-ui, sans-serif';
+  g.fillText('Sapooto', 512, 517, 490);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+const lidMap = labelTexture();
 
 function lidGeometry() {
   const shape = new THREE.Shape();
@@ -73,7 +101,7 @@ function lidGeometry() {
     shape[deg ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
   }
   const geo = new THREE.ShapeGeometry(shape);
-  const half = 1.5 * R_LID / 1.22;       // world half-width covered by lid.jpg
+  const half = R_LID + .24;             // world half-width covered by the label
   const p = geo.attributes.position, uv = geo.attributes.uv;
   for (let i = 0; i < p.count; i++) uv.setXY(i, .5 + p.getX(i) / half / 2, .5 + p.getY(i) / half / 2);
   geo.rotateX(-Math.PI / 2);
@@ -160,7 +188,7 @@ function chime(streak) {
 // ---------- confetti ----------
 const confetti = [];
 const bit = new THREE.PlaneGeometry(.16, .24);
-const bitMats = [0xb81f26, 0xf6d35b, 0xffffff].map(c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }));
+const bitMats = [0x1f4e8c, 0xffd23f, 0xffffff].map(c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide }));
 function burst(at, count) {
   for (let i = 0; i < count; i++) {
     const m = new THREE.Mesh(bit, bitMats[i % 3]);
@@ -173,7 +201,7 @@ function burst(at, count) {
 // ---------- game ----------
 const body = new Body();
 let state = 'ready', clock = 0, charge = 0, power = 0, spin = 0, streak = 0, best = 0;
-try { best = +localStorage.getItem('saputo-best') || 0; } catch {}
+try { best = +localStorage.getItem('sapooto-best') || 0; } catch {}
 $('best').textContent = best;
 // keep the streak if the page is reloaded by a new published version
 const hot = window.claude?.hot;
@@ -228,7 +256,7 @@ function judge() {
     burst(body.pos, 30 + turns * 30);
     if (streak > best) {
       best = streak; $('best').textContent = best;
-      try { localStorage.setItem('saputo-best', best); } catch {}
+      try { localStorage.setItem('sapooto-best', best); } catch {}
     }
   } else {
     say(upright ? 'No flip! More power' : body.up().y < -.9 ? 'Butter side down' : 'So close');
