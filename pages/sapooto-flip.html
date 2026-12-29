@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sapooto Flip</title>
+<meta name="description" content="Flick a whipped butter cup, land the flip, build a streak.">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#cbb89c;font-family:system-ui,sans-serif;color:#3b2a1c}
+  canvas{display:block;touch-action:none;cursor:pointer}
+  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .hud{position:fixed;pointer-events:none;text-align:center;left:0;right:0}
+  #top{top:calc(14px + env(safe-area-inset-top))}
+  #streak{font:900 72px/1 Georgia,serif;color:#1f4e8c;text-shadow:0 2px 0 #fff8}
+  #sub{font-weight:600;font-size:14px;opacity:.75}
+  #msg{top:24%;font:900 34px Georgia,serif;text-shadow:0 2px 0 #fff9;transition:opacity .25s,transform .25s;opacity:0;transform:scale(.8)}
+  #msg.on{opacity:1;transform:scale(1)}
+  #bottom{bottom:calc(22px + env(safe-area-inset-bottom))}
+  #meter{width:min(70vw,340px);height:18px;margin:0 auto 8px;border-radius:9px;background:#0003;overflow:hidden;border:2px solid #fff9}
+  #fill{height:100%;width:0;background:linear-gradient(90deg,#ffd23f,#3f9bd1,#1f4e8c);background-size:min(70vw,340px) 100%}
+  #meter{position:relative}
+  #last{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#3b2a1c}
+  #home{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;color:#3b2a1c;font-weight:700;font-size:14px}
+  #hint{font-weight:700;font-size:15px}
+</style>
+</head>
+<body>
+<a id="home" href="/index.html">&#8962; caleb's site</a>
+<div class="hud" id="top"><div id="streak">0</div><div id="sub">streak · best <span id="best">0</span></div></div>
+<div class="hud" id="msg"></div>
+<div class="hud" id="bottom"><div id="meter"><div id="fill"></div><i id="last" title="your last flick" hidden></i></div><div id="hint">Hold to charge, release to flick</div></div>
+<script type="importmap">{"imports":{"three":"../assets/js/three.module.min.js"}}</script>
+<script type="module" src="sapooto-flip/game.js"></script>
+</body>
+</html>
