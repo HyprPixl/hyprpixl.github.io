@@ -95,11 +95,15 @@ export class Body {
   }
 }
 
-// How a charge of 0..1 turns into a flick. The finger hits the lip on +x, so the
-// cup drifts toward -x while the struck side goes down (spin about -z).
-export function flick(power) {
+// How far a charge of 0..1 throws the cup (both ends at the same height).
+export const reach = power => 2 + 10 * power;
+
+// A flick toward -x. The struck side (+x) goes down. `ideal` is the charge that
+// reaches the tower; at that charge the cup makes exactly one turn.
+export function flick(power, ideal) {
+  const up = 7.5 + 4.5 * power, air = 2 * up / GRAVITY;
   return {
-    vel: new Vector3(-(0.5 + 1.6 * power), 4 + 8 * power, 0),
-    omega: new Vector3(0, 0, -(3 + 13 * power)),
+    vel: new Vector3(-reach(power) / air, up, 0),
+    omega: new Vector3(0, 0, -2 * Math.PI / air * (1 + (power - ideal))),
   };
 }

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Body, flick, COM, HEIGHT, R_BASE, R_TOP, R_LID } from './physics.js';
+import { Body, flick, reach, COM, HEIGHT, R_BASE, R_TOP, R_LID } from './physics.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const $ = id => document.getElementById(id);
@@ -14,11 +14,9 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xcbb89c);
 scene.fog = new THREE.Fog(0xcbb89c, 30, 70);
 const camera = new THREE.PerspectiveCamera(38, 1, .1, 200);
-let distance = 11;
 function resize() {
   renderer.setSize(innerWidth, innerHeight);
   camera.aspect = innerWidth / innerHeight;
-  distance = Math.max(11, 8 / camera.aspect);
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
@@ -30,6 +28,7 @@ sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12 });
 sun.shadow.bias = -.0005;
+sun.shadow.normalBias = .03;
 scene.add(sun, sun.target);
 const fill = new THREE.DirectionalLight(0xffffff, .8);
 fill.position.set(-3, 5, 9);
@@ -126,7 +125,6 @@ function makeCup() {
   return cup;
 }
 const cup = makeCup(); scene.add(cup);
-const spare = makeCup(); spare.position.set(6, COM, -9); spare.rotation.y = 1.2; scene.add(spare);
 
 // juice glass in the corner
 const juice = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.3, 2.2, 40),
@@ -198,16 +196,49 @@ function burst(at, count) {
   }
 }
 
+// ---------- tower and launch stand ----------
+const STEP = HEIGHT;               // each stacked cup raises the tower this much
+const template = makeCup();
+const tower = [];                  // { mesh, x } from the bottom up
+const fallen = [];                 // { mesh, body } while collapsing
+
+const coaster = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, .06, 48),
+  new THREE.MeshStandardMaterial({ color: 0x1f4e8c, roughness: .8 }));
+coaster.position.y = .01;
+coaster.receiveShadow = true;
+const stand = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 1, 48),
+  new THREE.MeshStandardMaterial({ color: 0x9a7650, roughness: .6 }));
+stand.castShadow = stand.receiveShadow = true;
+scene.add(coaster, stand);
+
 // ---------- game ----------
-const body = new Body();
-let state = 'ready', clock = 0, charge = 0, power = 0, spin = 0, streak = 0, best = 0;
-try { best = +localStorage.getItem('sapooto-best') || 0; } catch {}
+const body = new Body();           // the cup in play; y is measured from the table
+let state = 'ready', clock = 0, time = 0, charge = 0, power = 0, best = 0;
+let ideal = .4, startX = reach(ideal), standY = 0;
+try { best = +localStorage.getItem('sapooto-tower') || 0; } catch {}
 $('best').textContent = best;
-// keep the streak if the page is reloaded by a new published version
-const hot = window.claude?.hot;
-const restore = data => { streak = data?.streak | 0; $('streak').textContent = streak; };
-hot?.snapshot?.(() => ({ streak }));
-if (hot?.ready) hot.ready(restore); else restore(hot?.data);
+
+const topY = () => tower.length * STEP;
+const lean = () => tower.length ? tower[tower.length - 1].x : 0;
+// tall or sloppy towers sway, so the release has to be timed too
+function sway(level) {
+  const n = tower.length;
+  if (n < 4) return 0;
+  const size = Math.min(.12 * (n - 3) + .2 * Math.abs(lean()), 1.3);
+  return Math.sin(time * 2.3) * size * (level / n) ** 2;
+}
+const targetX = () => lean() + sway(tower.length);
+
+function placeCup() {
+  // a new distance every time, so the right charge keeps changing
+  let next;
+  do next = .12 + Math.random() * .76; while (Math.abs(next - ideal) < .18);
+  ideal = next;
+  startX = lean() + reach(ideal);
+  body.reset();
+  body.pos.set(startX, topY() + COM, 0);
+  $('last').hidden = true;
+}
 
 function say(text) {
   $('msg').textContent = text;
@@ -241,92 +272,159 @@ addEventListener('contextmenu', e => e.preventDefault());
 
 const REST = V(R_LID + .25, HEIGHT + .75, 0);
 const HIT = V(R_LID + .12, HEIGHT + .2, 0);
-const from = V(), target = V();
+const from = V(), target = V(), base = V();
 let fromTilt = 0;
-hand.position.copy(REST);
-const home = { pos: V(0, 0, 0), quat: new THREE.Quaternion() };
 
-function judge() {
-  const turns = Math.round(Math.abs(spin) / (Math.PI * 2));
-  const upright = body.up().y > .9;
-  if (upright && turns >= 1) {
-    streak++;
-    say(`${turns > 1 ? (turns === 2 ? 'DOUBLE FLIP!' : turns + '× FLIP!') : 'LANDED IT!'}${streak > 1 ? ' ×' + streak : ''}`);
-    chime(streak);
-    burst(body.pos, 30 + turns * 30);
-    if (streak > best) {
-      best = streak; $('best').textContent = best;
-      try { localStorage.setItem('sapooto-best', best); } catch {}
-    }
-  } else {
-    say(upright ? 'No flip! More power' : body.up().y < -.9 ? 'Butter side down' : 'So close');
-    streak = 0;
+// keep the tower if the page is reloaded by a new published version
+const hot = window.claude?.hot;
+function restore(data) {
+  for (const x of data?.tower ?? []) {
+    const mesh = template.clone(); scene.add(mesh); tower.push({ mesh, x });
   }
-  $('streak').textContent = streak;
-  go('result');
+  $('streak').textContent = tower.length;
+  placeCup();
+  standY = topY();
+  hand.position.copy(REST).add(base.set(startX, standY, 0));
+}
+hot?.snapshot?.(() => ({ tower: tower.map(c => c.x) }));
+if (hot?.ready) hot.ready(restore); else restore(hot?.data);
+
+const landing = { x: 0, offset: 0, quat: new THREE.Quaternion() };
+
+function land(dx) {
+  landing.x = body.pos.x;
+  landing.quat.copy(body.quat);
+  landing.offset = dx * .5;        // off-centre landings make the tower lean
+  const perfect = Math.abs(dx) < .22;
+  const n = tower.length + 1;
+  say(n === 4 ? 'It starts to sway…' : perfect ? 'PERFECT!' : 'STACKED!');
+  chime(n);
+  noise(900, .1, .5);
+  burst(body.pos, perfect ? 70 : 30);
+  if (n > best) {
+    best = n; $('best').textContent = best;
+    try { localStorage.setItem('sapooto-tower', best); } catch {}
+  }
+  $('streak').textContent = n;
+  go('landing');
+}
+
+function collapse(why) {
+  say(why);
+  noise(400, .5, .9);
+  const n = tower.length;
+  tower.forEach(({ mesh }, i) => {
+    const b = new Body();
+    b.pos.copy(mesh.position);
+    b.quat.copy(mesh.quaternion);
+    const k = (i + 1) / n;
+    b.launch(V((Math.random() - .7) * 6 * k, 2 + Math.random() * 4 * k, (Math.random() - .5) * 7 * k),
+      V((Math.random() - .5) * 9, (Math.random() - .5) * 4, (Math.random() - .5) * 9));
+    fallen.push({ mesh, body: b });
+  });
+  tower.length = 0;
+  $('streak').textContent = 0;
+  go('crashing');
+}
+
+// has the falling cup reached the top of the tower?
+const corner = new THREE.Vector3();
+function touching() {
+  if (body.vel.y >= 0) return false;
+  let low = Infinity;
+  for (const y of [-COM, HEIGHT - COM])
+    for (let i = 0; i < 16; i++) {
+      const a = i / 16 * Math.PI * 2, r = y < 0 ? R_BASE : R_LID;
+      corner.set(Math.cos(a) * r, y, Math.sin(a) * r).applyQuaternion(body.quat);
+      low = Math.min(low, corner.y);
+    }
+  return body.pos.y + low <= topY();
 }
 
 function update(dt) {
-  clock += dt;
+  clock += dt; time += dt;
   let tilt = -.12;
-  target.copy(REST);
+  const waiting = state === 'ready' || state === 'charging' || state === 'striking';
+  if (state === 'ready' || state === 'charging') {
+    standY += (topY() - standY) * (1 - Math.exp(-10 * dt));
+    body.pos.y = standY + COM;
+  }
+  base.set(startX, standY, 0);
+  target.copy(REST).add(base);
 
   if (state === 'charging') {
-    // the meter bounces back and forth, and gets quicker as the streak grows
-    charge += dt * (.75 + .06 * Math.min(streak, 10));
+    // the meter bounces back and forth, and gets quicker as the tower grows
+    charge += dt * Math.min(.75 + .03 * tower.length, 1.3);
     power = 1 - Math.abs((charge % 2) - 1);
     $('fill').style.width = power * 100 + '%';
     const shake = power * .04;
-    target.set(REST.x + .9 * power + (Math.random() - .5) * shake, REST.y + 2 * power + (Math.random() - .5) * shake, 0);
+    target.x += .9 * power + (Math.random() - .5) * shake;
+    target.y += 2 * power + (Math.random() - .5) * shake;
     tilt = -.12 - .55 * power;
     hand.position.lerp(target, 1 - Math.exp(-20 * dt));
     hand.rotation.z += (tilt - hand.rotation.z) * (1 - Math.exp(-20 * dt));
   } else if (state === 'striking') {
     const k = Math.min(clock / .09, 1);
-    hand.position.lerpVectors(from, HIT, k * k);
+    hand.position.lerpVectors(from, target.copy(HIT).add(base), k * k);
     hand.rotation.z = fromTilt + (.12 - fromTilt) * k * k;
     if (k === 1) {
-      const f = flick(power);
+      const f = flick(power, ideal);
       body.launch(f.vel, f.omega);
-      spin = 0;
       noise(2600, .09, .5 + power * .5);
       navigator.vibrate?.(30);
       go('flying');
     }
   } else {
-    if (state === 'flying') {
-      // follow through, then get out of the way
-      if (clock < .12) target.set(HIT.x, HIT.y - .4, 0);
-      else target.set(5, 2.6, 1.5);
-      tilt = clock < .12 ? .25 : -.1;
-    } else if (state === 'result') target.set(5, 2.6, 1.5);
+    if (state === 'flying' && clock < .12) { target.copy(HIT).add(base); target.y -= .4; tilt = .25; }
+    else if (!waiting) { target.set(startX + 5, standY + 2.6, 1.5); tilt = -.1; }
     hand.position.lerp(target, 1 - Math.exp(-(clock < .12 ? 30 : 7) * dt));
     hand.rotation.z += (tilt - hand.rotation.z) * (1 - Math.exp(-12 * dt));
   }
 
   if (state === 'flying') {
-    for (let i = 0; i < 4; i++) {
-      body.step(dt / 4);
-      spin += body.omega.z * dt / 4;
-      if (body.impact > 2) noise(700, .08, Math.min(body.impact / 12, .7));
+    for (let i = 0; i < 8 && state === 'flying'; i++) {
+      body.step(dt / 8);
+      if (!touching()) continue;
+      const dx = body.pos.x - targetX();
+      if (Math.abs(dx) < .75 && body.up().y > .75) land(dx);
+      else collapse(dx > .75 ? 'Too short!' : dx < -.75 ? 'Too far!' : 'Bad angle!');
     }
-    if (body.asleep || clock > 7) judge();
   }
 
-  if (state === 'result' && clock > 1.1) {
-    home.pos.copy(body.pos); home.quat.copy(body.quat);
-    go('returning');
+  if (state === 'landing') {
+    const k = Math.min(clock / .25, 1);
+    const rest = lean() + landing.offset;
+    body.pos.set(THREE.MathUtils.lerp(landing.x, rest + sway(tower.length), k),
+      topY() + COM + Math.sin(Math.PI * k) * .25, 0);
+    body.quat.slerpQuaternions(landing.quat, new THREE.Quaternion(), k);
+    if (clock > .7) {
+      const mesh = template.clone();
+      scene.add(mesh);
+      tower.push({ mesh, x: rest });
+      placeCup(); say(''); $('fill').style.width = 0; go('ready');
+    }
   }
-  if (state === 'returning') {
-    const k = Math.min(clock / .6, 1), e = k * k * (3 - 2 * k);
-    body.pos.lerpVectors(home.pos, V(0, COM, 0), e);
-    body.pos.y += Math.sin(Math.PI * e) * 1.4;
-    body.quat.slerpQuaternions(home.quat, new THREE.Quaternion(), e);
-    if (k === 1) { body.reset(); say(''); $('fill').style.width = 0; go('ready'); }
+
+  if (state === 'crashing') {
+    for (let i = 0; i < 4; i++) {
+      body.step(dt / 4);
+      for (const f of fallen) f.body.step(dt / 4);
+    }
+    if (body.impact > 2) noise(700, .08, Math.min(body.impact / 12, .7));
+    for (const f of fallen) { f.mesh.position.copy(f.body.pos); f.mesh.quaternion.copy(f.body.quat); }
+    if (clock > 2.2) {
+      for (const f of fallen) scene.remove(f.mesh);
+      fallen.length = 0;
+      placeCup(); standY = 0; say(''); $('fill').style.width = 0; go('ready');
+    }
   }
 
   cup.position.copy(body.pos);
   cup.quaternion.copy(body.quat);
+  tower.forEach((c, i) => c.mesh.position.set(c.x + sway(i + 1), i * STEP + COM, 0));
+  stand.visible = standY > .05;
+  stand.scale.y = Math.max(standY, .01);
+  stand.position.set(startX, standY / 2, 0);
 
   for (let i = confetti.length - 1; i >= 0; i--) {
     const c = confetti[i];
@@ -337,13 +435,22 @@ function update(dt) {
   }
 }
 
-const look = V(.6, .8, 0);
+// Frame the tower and the launch stand together. Tall screens look along the
+// throw at an angle so both still fit.
+const look = V(reach(.4) / 2, .8, 0);
+let dist = 16;
 function follow(dt) {
-  const x = body.pos.x * .75 + .6 * Math.max(0, 1 - Math.abs(body.pos.x));
-  look.x += (x - look.x) * (1 - Math.exp(-5 * dt));
-  look.y += (.8 + Math.max(0, body.pos.y - 1) * .6 - look.y) * (1 - Math.exp(-6 * dt));
-  camera.position.set(look.x, look.y + distance * .55, distance * .835);
+  const gap = startX - lean(), yaw = camera.aspect < 1 ? 1.0 : 0;
+  const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const want = Math.max(13, (gap * Math.cos(yaw) + 5.5) / (2 * tan * camera.aspect));
+  const k = 1 - Math.exp(-4 * dt);
+  dist += (want - dist) * k;
+  look.x += ((startX + lean()) / 2 - look.x) * k;
+  look.y += (topY() + .9 - look.y) * k;
+  camera.position.set(look.x + Math.sin(yaw) * dist * .86, look.y + dist * .5, Math.cos(yaw) * dist * .86);
   camera.lookAt(look);
+  sun.position.set(look.x + 6, look.y + 11, -2);
+  sun.target.position.copy(look);
 }
 
 let last = performance.now(), acc = 0;
