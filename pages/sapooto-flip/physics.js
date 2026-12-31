@@ -30,6 +30,8 @@ export class Body {
   still = 0;
   impact = 0;                      // hardest hit during the last step
 
+  grounded = false;
+
   reset() {
     this.pos.set(0, COM, 0); this.quat.identity();
     this.vel.set(0, 0, 0); this.omega.set(0, 0, 0);
@@ -63,7 +65,8 @@ export class Body {
       if (y < 0.002) { contacts.push({ r, jn: 0 }); deepest = Math.min(deepest, y); }
     }
     this.pos.y -= deepest;
-    if (!contacts.length) return;
+    this.grounded = contacts.length > 0;
+    if (!this.grounded) return;
 
     for (let iter = 0; iter < 8; iter++) {
       for (const c of contacts) {
@@ -88,7 +91,11 @@ export class Body {
     this.omega.multiplyScalar(1 - 1.6 * dt);
     this.vel.x *= 1 - 1.5 * dt; this.vel.z *= 1 - 1.5 * dt;
 
-    if (this.vel.length() < 0.25 && this.omega.length() < 0.35) this.still += dt;
+  }
+  // call after all contacts; `supported` = touching the table or a cup
+  rest(dt, supported) {
+    if (this.asleep) return;
+    if (supported && this.vel.length() < 0.3 && this.omega.length() < 0.5) this.still += dt;
     else this.still = 0;
     if (this.still > 0.3) { this.asleep = true; this.vel.set(0, 0, 0); this.omega.set(0, 0, 0); }
   }
@@ -102,7 +109,7 @@ export class Body {
   }
 }
 
-// ---------- cup against cup, and cup against the stand ----------
+// ---------- the flying cup against things that don't move ----------
 const probes = points.concat(new Vector3(0, -COM, 0), new Vector3(0, HEIGHT - COM, 0));
 const UP = new Vector3(0, 1, 0);
 
@@ -118,74 +125,56 @@ function probe(a, b, hit) {
     const side = r0 + (r1 - r0) * (q.y - y0) / (y1 - y0) - rad;
     const top = y1 - q.y, bottom = q.y - y0;
     const depth = Math.min(side, top, bottom);
-    if (depth < .01) continue;       // merely touching
+    if (depth < .002) continue;
     const n = depth === top ? UP.clone() : depth === bottom ? UP.clone().negate()
       : new Vector3(q.x, 0, q.z).divideScalar(rad || 1);
     hit(world, n.applyQuaternion(b.quat), depth);
   }
 }
-const near = (a, b) => b.fixed || a.pos.distanceToSquared(b.pos) < 8;
 
-export function overlaps(a, b) {
-  let found = false;
-  if (near(a, b)) {
-    probe(a, b, () => found = true);
-    if (!b.fixed) probe(b, a, () => found = true);
-  }
-  return found;
-}
-
-// push two bodies apart; a `fixed` one (the stand) never moves
+// bounce body `a` off the fixed shape `b`; true if they touch
 export function collide(a, b) {
-  if (!near(a, b)) return;
-  const pair = (a, b) => {
-    let worst = 0;
-    const push = new Vector3();
-    probe(a, b, (world, n, depth) => {
-      if (depth > worst) { worst = depth; push.copy(n); }
-      const ra = world.clone().sub(a.pos), rb = b.fixed ? null : world.clone().sub(b.pos);
-      const relative = () => {
-        const v = a.omega.clone().cross(ra).add(a.vel);
-        return b.fixed ? v : v.sub(b.omega.clone().cross(rb).add(b.vel));
-      };
-      const mass = dir => 1 / (1 / a.effective(ra, dir) + (b.fixed ? 0 : 1 / b.effective(rb, dir)));
-      const impulse = j => {
-        a.apply(ra, j);
-        if (!b.fixed) b.apply(rb, j.clone().negate());
-      };
-      const vn = relative().dot(n);
-      if (vn >= 0) return;
-      if (vn < -.8) for (const c of [a, b]) if (!c.fixed && c.asleep) { c.asleep = false; c.still = 0; }
-      const jn = -vn * mass(n);
-      impulse(n.clone().multiplyScalar(jn));
-      const vt = relative();
-      vt.addScaledVector(n, -vt.dot(n));
-      const speed = vt.length();
-      if (speed > 1e-5) {
-        vt.divideScalar(speed);
-        impulse(vt.clone().multiplyScalar(-Math.min(speed * mass(vt), .4 * jn)));
-      }
-    });
-    // ease apart, so overlaps never turn into a launch
-    const share = b.fixed || b.asleep ? .3 : .15;
-    if (!a.asleep) a.pos.addScaledVector(push, worst * share);
-    if (!b.fixed && !b.asleep) b.pos.addScaledVector(push, -worst * .15);
+  if (a.pos.distanceToSquared(b.pos) > 8) return false;
+  let worst = 0;
+  const push = new Vector3();
+  const contact = (world, n, depth) => {
+    if (depth > worst) { worst = depth; push.copy(n); }
+    const r = world.clone().sub(a.pos);
+    const v = a.omega.clone().cross(r).add(a.vel);
+    const vn = v.dot(n);
+    if (vn >= 0) return;
+    const jn = -vn * a.effective(r, n);
+    a.apply(r, n.clone().multiplyScalar(jn));
+    const vt = a.omega.clone().cross(r).add(a.vel);
+    vt.addScaledVector(n, -vt.dot(n));
+    const speed = vt.length();
+    if (speed > 1e-5) {
+      vt.divideScalar(speed);
+      a.apply(r, vt.clone().multiplyScalar(-Math.min(speed * a.effective(r, vt), .6 * jn)));
+    }
   };
-  pair(a, b);
-  if (!b.fixed) pair(b, a);
-  for (const c of [a, b]) if (c.asleep && !c.fixed) { c.vel.set(0, 0, 0); c.omega.set(0, 0, 0); }
+  probe(a, b, contact);
+  // and the other way round: its points poking into us
+  probe(b, a, (world, n, depth) => contact(world, n.negate(), depth));
+  if (!worst) return false;
+  a.pos.addScaledVector(push, Math.max(worst - .004, 0) * .4);
+  a.omega.multiplyScalar(.996);
+  a.vel.multiplyScalar(.997);
+  return true;
 }
 
 // How far a charge of 0..1 throws the cup (both ends at the same height).
 export const reach = power => 2 + 10 * power;
 
 // `angle` is where on the lip the finger strikes (0 = the +x side). The struck side
-// goes down and the cup flies away from it. `ideal` is the charge that reaches the
-// tower; at that charge the cup makes exactly one turn.
-export function flick(power, ideal, angle = 0) {
-  const up = 7.5 + 4.5 * power, air = 2 * up / GRAVITY;
+// goes down and the cup flies away from it. A medium charge makes exactly one turn;
+// too soft under-rotates and too hard over-rotates. `loft` (-1..1) shapes the arc:
+// positive is steeper and shorter, negative flatter and longer.
+export function flick(power, angle = 0, loft = 0) {
+  const k = loft < 0 ? loft * .6 : loft;   // very flat shots skid off, so go easy
+  const up = (7.5 + 4.5 * power) * (1 + .2 * k), air = 2 * up / GRAVITY;
   return {
-    vel: new Vector3(-reach(power) / air, up, 0).applyAxisAngle(UP, -angle),
-    omega: new Vector3(0, 0, -2 * Math.PI / air * (1 + (power - ideal))).applyAxisAngle(UP, -angle),
+    vel: new Vector3(-reach(power) * (1 - .3 * k) / air, up, 0).applyAxisAngle(UP, -angle),
+    omega: new Vector3(0, 0, -2 * Math.PI / air * (1 + (power - .5) * .5)).applyAxisAngle(UP, -angle),
   };
 }
