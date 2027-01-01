@@ -1,15 +1,5 @@
 {
 "cold": [
-"Guesses like {g} are the reason we have a leaderboard.",
-"Loving the enthusiasm behind {g}, even if it's misplaced.",
-"Mildly put, {g} is an interesting choice of words.",
-"Despite everything, {g} remains a fascinating example of misdirection.",
-"Evidently, the thought process behind {g} is a mysterious one.",
-"In hindsight, {g} was probably not the best starting point.",
-"Judging by {g}, it's clear that a new approach is needed.",
-"Meanwhile, {g} sits alone, unconnected to the larger picture.",
-"Owing to its sheer audacity, {g} deserves some recognition.",
-"Apparently, the thought process behind {g} is a mystery waiting to be solved.",
 "Dramatically, the reveal of {g} has fallen flat.",
 "Hindsight suggests {g} may not have been the best choice.",
 "Largely due to {g}, the game has taken an unexpected turn.",
@@ -149,19 +139,19 @@
 "Maybe {g} was a deliberate attempt to defy conventions.",
 "Necessarily, {g} will be remembered as a notable incorrect guess.",
 "Obviously, the thought process behind {g} was intriguing, if flawed.",
-"Masterfully, {g} avoids any connection to the actual subject."
+"Masterfully, {g} avoids any connection to the actual subject.",
+"Essentially, {g} represents a unique interpretation of the available data.",
+"Ruling on the validity of {g} requires careful consideration.",
+"Taking a step back, it's possible to see how {g} could be misleading.",
+"Overthinking might be the reason {g} seems like a viable option.",
+"Normally, guesses are based on evidence, but {g} defies this trend.",
+"Remarkably, the confidence behind {g} is unwavering, if misguided.",
+"Ideally, a guess would be more informative than {g}, but here we are.",
+"Most intriguing is how {g} managed to avoid being even tangentially related.",
+"Predictably, {g} has not altered the course of this game significantly.",
+"Quietly, one wonders what the basis for {g} could have possibly been."
 ],
 "warm": [
-"Naturally, one wonders what prompted the suggestion of {g}.",
-"Typically, a guess like {g} would be considered a long shot.",
-"Around this point, {g} starts to look like a viable option.",
-"Despite initial reservations, {g} is growing on me.",
-"Elsewhere, {g} might be considered a bold, even daring, choice.",
-"Having said that, {g} does possess a certain je ne sais quoi.",
-"In hindsight, {g} appears almost inevitable, doesn't it?",
-"Knowing what we know now, {g} seems almost plausible.",
-"Calling {g} a stepping stone might be a generous assessment.",
-"Hesitation aside, {g} is a guess that warrants further exploration.",
 "Ideally, {g} would be more than just a placeholder.",
 "Judged solely on its merits, {g} fares better than expected.",
 "Most intriguing about {g} is its potential for growth.",
@@ -301,17 +291,19 @@
 "And then there's {g}, which raises more questions than answers.",
 "Assuming {g} is correct, what would that imply about the context?",
 "Certainly the discussion around {g} has been enlightening so far.",
-"Hindsight might show {g} to be a crucial turning point."
+"Hindsight might show {g} to be a crucial turning point.",
+"Calling it a coincidence would undermine the merit of {g}.",
+"Finding common ground with {g} requires some creative thinking.",
+"Justification for {g} relies heavily on context and interpretation.",
+"Lack of information makes {g} a surprisingly viable option.",
+"Navigating the complexities of {g} requires patience and persistence.",
+"Echoing through the corridors of history, {g} finds a faint resonance.",
+"Just when you thought it was safe, {g} comes along and raises an eyebrow.",
+"Lo and behold, {g} turns out to be a guess that is not completely wrong.",
+"Much like a puzzle piece, {g} fits into the larger picture, sort of.",
+"Narrowly avoiding disaster, {g} threads the needle of plausibility."
 ],
 "hot": [
-"Ostensibly, {g} is a solution, but one that creates more problems.",
-"Delving deeper into {g} reveals a fascinating, if incorrect, hypothesis.",
-"Hidden within {g} is a grain of truth, unfortunately not the whole truth.",
-"Inching closer to the answer, {g} still manages to fall short of the mark.",
-"Just when you think {g} is the solution, it slips through your fingers.",
-"Probably the most interesting thing about {g} is how it went wrong.",
-"Had the guesser pushed {g} a bit further, it might have yielded better results.",
-"Most guesses aren't as {g} as this one, which is both a blessing and a curse.",
 "Narrowly, {g} misses the mark, but only by a hair's breadth.",
 "Occasional glimpses of brilliance, like {g}, make the guessing process worthwhile.",
 "Perhaps the most interesting aspect of {g} is how close it came to being correct.",
@@ -453,12 +445,17 @@
 "Pursuing the logic of {g} leads down a winding path of misconceptions.",
 "Clearly, the person who made {g} was on a roll, except for the part where they weren't.",
 "Following a long line of similar guesses, {g} takes its rightful place among the nearly-correct.",
-"How does one properly congratulate someone on {g}, a guess that's so close yet so far?"
+"How does one properly congratulate someone on {g}, a guess that's so close yet so far?",
+"Presumably, the guesser who submitted {g} was convinced of its accuracy at the time.",
+"Casting a skeptical eye on {g}, one begins to see the cracks in the theory.",
+"Doubtless, {g} will go down in history as a valiant, if unsuccessful, attempt.",
+"Judiciously, one must consider the implications of {g} and its inherent limitations.",
+"Largely, the success of {g} hinges on a single, incorrect, assumption.",
+"Measured against the correct answer, {g} falls short, if only by a fraction.",
+"Notwithstanding the appeal of {g}, it remains an imperfect solution.",
+"Oftentimes, guesses like {g} serve as a stepping stone to greater understanding."
 ],
 "warmer": [
-"Tellingly, {g} conveys a sense of confidence {prev} lacked.",
-"Ultimately, {g} stands as a testament to the power of refinement over {prev}.",
-"Beneath {g} is a foundation that suggests a departure from the approach of {prev}.",
 "Evidently, {g} is a more thoughtful approach than what came before, including {prev}.",
 "Hence, the introduction of {g} raises questions about the methodology behind {prev}.",
 "If {prev} was a shot in the dark, then {g} is a calculated risk.",
@@ -605,12 +602,12 @@
 "Rising from the ashes of {prev} is a new, potentially viable {g}.",
 "Consider {g} the spiritual successor to the flawed {prev}.",
 "Odds are, {g} will be remembered longer than {prev}.",
-"Opportunities to improve were seized upon, transforming {prev} into something akin to {g}."
+"Opportunities to improve were seized upon, transforming {prev} into something akin to {g}.",
+"Although {g} seems vague, it somehow works better than {prev}.",
+"Beneath the surface of {g} lies a depth lacking in previous attempts, including {prev}.",
+"Narrowing down the options, {g} presents a more focused approach than {prev}."
 ],
 "colder": [
-"Facing the facts, {g} appears to be an about-face from the previous {prev}.",
-"Generally, {g} seems to embody a distinct spirit, unconnected to {prev}.",
-"Hypothetically, {g} could be the start of something new, leaving {prev} behind.",
 "Casting a wide net, the guesser hopes {g} will stick, unlike {prev}.",
 "Hindsight reveals that {prev} was not a stepping stone to {g}.",
 "Measuring the distance between {prev} and {g} reveals a significant gap.",
@@ -757,7 +754,10 @@
 "Lest we forget, {prev} was a guess that, in hindsight, seems more reasonable than {g}.",
 "Much like a curveball, {g} comes out of nowhere, especially after {prev}.",
 "Occasionally, a guess will diverge sharply from its predecessor, {prev}, as {g} does.",
-"Pursuant to the rules of logical guessing, {g} is a surprising development following {prev}."
+"Pursuant to the rules of logical guessing, {g} is a surprising development following {prev}.",
+"Boldly, one might argue that {g} is a step backward, considering the progress made with {prev}.",
+"Just as a river flows, so too do the guesses, carrying us from {prev} to {g}.",
+"Plainly, the path from {prev} to this moment, marked by {g}, is a winding, unpredictable one."
 ],
-"updated": "2026-12-31"
+"updated": "2027-01-01"
 }
